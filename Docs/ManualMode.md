@@ -1,16 +1,7 @@
-## <a id="manual"> Manual mode
-Starting version `6.13.0`, we support a manual mode to seperate the initialization of the AppsFlyer SDK and the start of the SDK.</br>
-In this case, the AppsFlyer SDK won't start automatically, giving the developer more freedom when to start the AppsFlyer SDK.</br>
-Please note that in manual mode, the developer is required to implement the API `AppsFlyerLib.getInstance().start(Activity activity)` in order to start the SDK.</br> 
-You should set this mode before registering the `MobileCore` Extensions in `Application`.<br>
-If you are using CMP to collect consent data this feature is needed. See explanation [here](./SendConsentForDMACompliance.md).
-### Example:  
-```kotlin
-AppsflyerAdobeExtension.manual = true
-``` 
-Please look at the example below to see how to start SDK once you want.</br>
-Keep in mind you shouldn't put the `start()` on a lifecycle method.</br>
-To start the AppsFlyer SDK, use the `start()` API, like the following :  
-```kotlin
-AppsFlyerLib.getInstance().start(this)
-```   
+# Manual mode (removed in 7.x)
+
+Version 7.x removes manual mode and `AppsflyerAdobeExtension.manual`. The extension never starts the AppsFlyer SDK. Your app always calls `AppsFlyerLib.getInstance().start()`, so you control when the SDK starts. Call `init()` before `MobileCore.registerExtensions`. In the completion callback of `MobileCore.registerExtensions`, call `registerSessionReadyListener` and call `start()` in `onSessionReady()`.
+
+- To set up and start the SDK, see [Set up the SDK and the extension](BasicIntegration.md).
+- To migrate from 6.x, see [Migrate from 6.x to 7.x](../README.md#migrate-from-6x-to-7x).
+- To delay the start until the user gives consent, see [Send consent for DMA compliance](SendConsentForDMACompliance.md).

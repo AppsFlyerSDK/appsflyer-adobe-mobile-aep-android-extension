@@ -2,17 +2,25 @@ package com.appsflyer.adobeextension
 
 import android.app.Application
 import android.util.Log
+import com.adobe.marketing.mobile.AdobeCallbackWithError
+import com.adobe.marketing.mobile.AdobeError
 import com.adobe.marketing.mobile.Analytics
 import com.adobe.marketing.mobile.Edge
+import com.adobe.marketing.mobile.Identity
 import com.adobe.marketing.mobile.LoggingMode
 import com.adobe.marketing.mobile.MobileCore
 import com.adobe.marketing.mobile.edge.consent.Consent
-import com.appsflyer.AppsFlyerConversionListener
+import com.adobe.marketing.mobile.edge.identity.Identity as EdgeIdentity
+import com.appsflyer.AppsFlyerLib
+import com.appsflyer.share.AppsFlyerConversionListener
 
 const val APP_ID = "APP_ID"
-const val ADOBE_EXCEPTION_TAG = "AdobeException"
-const val APPSFLYER_CALLBACK_TAG = "AppsFlyerCallback"
-const val APPSFLYER_DEEPLINK_TAG = "AppsFlyerDeepLink"
+const val DEV_KEY = "DEV_KEY"
+const val TAG = "AdobeSample"
+
+// Where the sample gets the ECID for the customer user ID. CLASSIC matches 6.x and the appsflyer.ecid in Adobe.
+enum class EcidSource { CLASSIC, EDGE }
+val ECID_SOURCE = EcidSource.CLASSIC
 
 class MainApplication : Application() {
 
@@ -22,60 +30,77 @@ class MainApplication : Application() {
         MobileCore.setApplication(this)
         MobileCore.setLogLevel(LoggingMode.DEBUG)
 
+        // init() gives the SDK the app context. The SDK drops the in-app events that the extension reports before init().
+        initAppsFlyer()
+
         try {
             MobileCore.configureWithAppID(APP_ID)
 
-            registerAbodeExtensions()
-
-            registerAppsflyerConversionListener()
-
-            subscribeForAppsFlyerDeepLink()
+            // The extension attaches to AppsFlyer when Adobe creates it, and the SDK does not replay earlier results,
+            // so AppsFlyer starts only after Adobe has registered the extensions.
+            registerAdobeExtensions { setEcidAsCustomerUserIdAndStart() }
 
         } catch (ex: Exception) {
-            Log.d(ADOBE_EXCEPTION_TAG, ex.toString())
+            Log.d(TAG, ex.toString())
         }
     }
 
-    private fun registerAbodeExtensions() {
+    private fun registerAdobeExtensions(onRegistered: () -> Unit) {
         val extensions = listOf(
             Analytics.EXTENSION,
             Edge.EXTENSION,
             Consent.EXTENSION,
-            com.adobe.marketing.mobile.Identity.EXTENSION,
-            com.adobe.marketing.mobile.edge.identity.Identity.EXTENSION,
+            Identity.EXTENSION,
+            EdgeIdentity.EXTENSION,
             AppsflyerAdobeExtension.EXTENSION
         )
         MobileCore.registerExtensions(extensions) {
-            Log.d(AppsflyerAdobeConstants.AFEXTENSION, "AEP Mobile SDK is initialized")
+            Log.d(TAG, "AEP Mobile SDK is initialized")
+            onRegistered()
         }
     }
 
-    private fun registerAppsflyerConversionListener() {
-        AppsflyerAdobeExtension.registerConversionListener(
-            object : AppsFlyerConversionListener {
-
-                override fun onConversionDataSuccess(p0: MutableMap<String, Any>?) {
-                    Log.d(APPSFLYER_CALLBACK_TAG, p0.toString())
-                }
-
-                override fun onConversionDataFail(p0: String?) {
-                    Log.d(APPSFLYER_CALLBACK_TAG, p0 ?: " error onConversionDataFail")
-                }
-
-                override fun onAppOpenAttribution(p0: MutableMap<String, String>?) {
-                    Log.d(APPSFLYER_CALLBACK_TAG, p0.toString())
-                }
-
-                override fun onAttributionFailure(p0: String?) {
-                    Log.d(APPSFLYER_CALLBACK_TAG, p0 ?: " error onAttributionFailure")
-                }
+    private fun initAppsFlyer() {
+        val appsFlyer = AppsFlyerLib.getInstance()
+        appsFlyer.setDebugLog(true)
+        // init() can start the deferred deep link request, so subscribe before it to not miss the result.
+        appsFlyer.subscribeForDeepLink { Log.d(TAG, "onDeepLinking: $it") }
+        appsFlyer.init(DEV_KEY, object : AppsFlyerConversionListener {
+            override fun onConversionDataSuccess(data: MutableMap<String, Any>?) {
+                Log.d(TAG, "onConversionDataSuccess: $data")
             }
-        )
+
+            override fun onConversionDataFail(error: String?) {
+                Log.d(TAG, "onConversionDataFail: $error")
+            }
+        }, this)
     }
 
-    private fun subscribeForAppsFlyerDeepLink() {
-        AppsflyerAdobeExtension.subscribeForDeepLink { deeplinkResult ->
-            Log.d(APPSFLYER_DEEPLINK_TAG, deeplinkResult.toString())
+    // 6.x set the ECID as the customer user ID. In 7.x the app does it, on each launch, before start().
+    private fun setEcidAsCustomerUserIdAndStart() {
+        val callback = object : AdobeCallbackWithError<String> {
+            override fun call(ecid: String?) {
+                if (!ecid.isNullOrEmpty()) {
+                    AppsFlyerLib.getInstance().setCustomerUserId(ecid)
+                }
+                startAppsFlyer()
+            }
+
+            // A lambda gets no call on the 500 ms timeout, and start() never runs.
+            override fun fail(error: AdobeError?) {
+                Log.d(TAG, "getExperienceCloudId ($ECID_SOURCE) failed: $error. Starting without the customer user ID.")
+                startAppsFlyer()
+            }
         }
+        when (ECID_SOURCE) {
+            EcidSource.CLASSIC -> Identity.getExperienceCloudId(callback)
+            EcidSource.EDGE -> EdgeIdentity.getExperienceCloudId(callback)
+        }
+    }
+
+    private fun startAppsFlyer() {
+        val appsFlyer = AppsFlyerLib.getInstance()
+        // SDK 7: defer start() until the SDK session is ready.
+        appsFlyer.registerSessionReadyListener { appsFlyer.start() }
     }
 }

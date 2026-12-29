@@ -1,82 +1,17 @@
-# API
+# Public API
 
-<img src="https://massets.appsflyer.com/wp-content/uploads/2018/06/20092440/static-ziv_1TP.png"  width="400" >
+In 7.x, `AppsflyerAdobeExtension` has one public member.
 
-- [registerConversionListener](#registerConversionListener)
-- [unregisterConversionListener](#unregisterConversionListener)
-- [subscribeForDeepLink](#subscribeForDeepLink)
-
-
----
-
-
- ##### <a id="registerConversionListener"> **`void registerConversionListener(callbacksListener: AppsFlyerConversionListener)`**
- 
-
-| parameter          | type                        | description  |
-| -----------        |-----------------------------|--------------|
-| `callbacksListener` | `AppsFlyerConversionListener` | AppsFlyer conversion interface|
-
-*Example:*
+| Member | Type | Description |
+| --- | --- | --- |
+| `EXTENSION` | `Class<out Extension>` | The extension class. Pass it to `MobileCore.registerExtensions`. |
 
 ```kotlin
-
-AppsflyerAdobeExtension.registerConversionListener(
-    object : AppsFlyerConversionListener {
-        override fun onConversionDataSuccess(p0: MutableMap<String, Any>?) {
-            Log.d("AppsFlyerCallbacks", p0.toString())
-        }
-
-        override fun onConversionDataFail(p0: String?) {
-            Log.d("AppsFlyerCallbacks", p0?: " error onConversionDataFail")
-        }
-
-        override fun onAppOpenAttribution(p0: MutableMap<String, String>?) {
-            Log.d("AppsFlyerCallbacks", p0.toString())
-        }
-
-        override fun onAttributionFailure(p0: String?) {
-            Log.d("AppsFlyerCallbacks", p0?:" error onAttributionFailure")
-        }
-    }
-)
-
+MobileCore.registerExtensions(
+    listOf(Analytics.EXTENSION, Identity.EXTENSION, AppsflyerAdobeExtension.EXTENSION)
+) { MobileCore.lifecycleStart(null) }
 ```
 
----
+For all other tasks, use the AppsFlyer SDK API (`AppsFlyerLib.getInstance()`) in your app. See [Set up the SDK and the extension](BasicIntegration.md).
 
-
- ##### <a id="unregisterConversionListener"> **`void unregisterConversionListener()`**
-
-
-*Example:*
-
-```kotlin
-
-AppsflyerAdobeExtension.unregisterConversionListener()
-
-```
-
-
----
-
-
- ##### <a id="subscribeForDeepLink"> **`void subscribeForDeepLink(deepLinkListener: DeepLinkListener)`**
-
- | parameter          | type                        | description  |
-| -----------        |-----------------------------|--------------|
-| `deepLinkListener` | `DeepLinkListener` | AppsFlyer Deeplink interface|
-
-
-*Example:*
-
-```kotlin
-
-AppsflyerAdobeExtension.subscribeForDeepLink(
-object : DeepLinkListener {
-    override fun onDeepLinking(p0: DeepLinkResult) {
-        Log.d("AppsFlyerDeepLink", p0.toString())
-    }
-})
-
-```
+The 6.x API members `manual`, `registerConversionListener`, `unregisterConversionListener`, and `subscribeForDeepLink` are removed. For the replacements, see [Removed API](../README.md#removed-api).
