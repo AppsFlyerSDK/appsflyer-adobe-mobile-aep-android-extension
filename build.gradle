@@ -7,6 +7,15 @@ buildscript {
     dependencies {
         classpath "com.android.tools.build:gradle:8.5.1"
     }
+    // AGP 8.5.1 test tooling (UTP) pulls grpc-netty with netty 4.1.93.Final, which has known CVEs.
+    // Build classpath only; nothing from it goes into the sample app.
+    configurations.classpath {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'io.netty' && !details.requested.name.startsWith('netty-tcnative')) {
+                details.useVersion '4.1.142.Final'
+            }
+        }
+    }
 }
 
 plugins {
