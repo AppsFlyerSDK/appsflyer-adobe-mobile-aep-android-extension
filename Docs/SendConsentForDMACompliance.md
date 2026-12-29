@@ -1,68 +1,116 @@
-## <a id="dma_support"> Send consent for DMA compliance 
-For a general introduction to DMA consent data, see [here](https://dev.appsflyer.com/hc/docs/send-consent-for-dma-compliance).<be> 
-The SDK offers two alternative methods for gathering consent data:<br> 
-- **Through a Consent Management Platform (CMP)**: If the app uses a CMP that complies with the [Transparency and Consent Framework (TCF) v2.2 protocol](https://iabeurope.eu/tcf-supporting-resources/), the SDK can automatically retrieve the consent details.<br> 
-<br>OR<br><br> 
-- **Through a dedicated SDK API**: Developers can pass Google's required consent data directly to the SDK using a specific API designed for this purpose. 
-### Use CMP to collect consent data 
-A CMP compatible with TCF v2.2 collects DMA consent data and stores it in <code>SharedPreferences</code>. To enable the SDK to access this data and include it with every event, follow these steps:<br> 
-<ol> 
-  <li> Call <code>AppsFlyerLib.getInstance().enableTCFDataCollection(true)</code> to instruct the SDK to collect the TCF data from the device. 
-  <li> Set the the adapter to be manual : <code>AppsflyerAdobeExtension.manual = true</code>. <br> This will allow us to delay the Conversion call in order to provide the SDK with the user consent. 
-  <li> Initialize Adobe. 
-  <li> In the <code>Activity</code> class, use the CMP to decide if you need the consent dialog in the current session.
-  <li> If needed, show the consent dialog, using the CMP, to capture the user consent decision. Otherwise, go to step 6. 
-  <li> Get confirmation from the CMP that the user has made their consent decision, and the data is available in <code>SharedPreferences</code>.
-  <li> Call <code>AppsFlyerLib.getInstance().start(this)</code>
-</ol> 
- 
- #### Application class
-``` kotlin
-override fun onCreate() {
-    super.onCreate()
-    AppsFlyerLib.getInstance().enableTCFDataCollection(true)
-    AppsflyerAdobeExtension.manual = true
-    MobileCore.setApplication(this)
-    MobileCore.setLogLevel(LoggingMode.DEBUG)
-    try {
-        MobileCore.configureWithAppID("DEV_KEY")
-        val extensions = listOf(Analytics.EXTENSION, Identity.EXTENSION, AppsflyerAdobeExtension.EXTENSION )
-        MobileCore.registerExtensions(extensions) {
-            Log.d(AppsflyerAdobeConstants.AFEXTENSION, "AEP Mobile SDK is initialized")
-        }
+# Send consent for DMA compliance
 
-        AppsflyerAdobeExtension.registerConversionListener(
-            ...
-        )
-    } catch (ex: Exception) {
-        Log.d("AdobeException: ", ex.toString())
+For a general introduction to DMA consent data, see [Send consent for DMA compliance](https://dev.appsflyer.com/hc/docs/android-send-consent-for-dma-compliance).
+
+The SDK offers two ways to collect consent data:
+
+- **Through a Consent Management Platform (CMP)**: If the app uses a CMP that complies with the [Transparency and Consent Framework (TCF) v2.2 protocol](https://iabeurope.eu/tcf-supporting-resources/), the SDK gets the consent data automatically.
+- **Through a dedicated SDK API**: Your app passes the consent data that Google requires directly to the SDK.
+
+In 7.x, your app always starts the AppsFlyer SDK. Call `init()` before `MobileCore.registerExtensions`. Start the SDK only when two conditions are true:
+
+- The consent data is available. The SDK then sends the consent data with the first request.
+- The completion callback of `MobileCore.registerExtensions` has run.
+
+Do not call `stop(true, context)` to wait for the consent. The SDK then disconnects the extension, and Adobe can miss the first-launch attribution data. See [Known limitations](../README.md#known-limitations).
+
+The `Application` class in the sample below tracks the two conditions. See [Set up the SDK and the extension](BasicIntegration.md).
+
+## Use a CMP to collect consent data
+
+A CMP that is compatible with TCF v2.2 collects DMA consent data and stores it in `SharedPreferences`. To let the SDK read this data and add it to every event, do these steps:
+
+1. In the `Application` class, call `AppsFlyerLib.getInstance().enableTCFDataCollection(true)`.
+2. Call `AppsFlyerLib.getInstance().init(...)`. Do not call `start()` yet.
+3. Set up Adobe and register the Adobe extensions, including `AppsflyerAdobeExtension.EXTENSION`. In the completion callback of `MobileCore.registerExtensions`, record that Adobe is ready.
+4. In the `Activity` class, use the CMP to decide if the current session needs the consent dialog.
+5. If the session needs the dialog, use the CMP to show it and get the user consent decision. Otherwise, go to step 7.
+6. Get confirmation from the CMP that the user made a decision and that the data is in `SharedPreferences`.
+7. Tell the `Application` class that the consent decision is ready. When Adobe is also ready, the `Application` class calls `registerSessionReadyListener` and calls `start()` in `onSessionReady()`.
+
+### Application class
+
+```kotlin
+class MainApplication : Application() {
+    private val lock = Any()
+    private var adobeReady = false
+    private var consentReady = false
+    private var startRequested = false
+
+    override fun onCreate() {
+        super.onCreate()
+        val appsFlyer = AppsFlyerLib.getInstance()
+        appsFlyer.enableTCFDataCollection(true)
+        appsFlyer.init("AF_DEV_KEY", null, this)
+
+        MobileCore.setApplication(this)
+        MobileCore.configureWithAppID("ADOBE_APP_ID")
+        MobileCore.registerExtensions(
+            listOf(Analytics.EXTENSION, Identity.EXTENSION, AppsflyerAdobeExtension.EXTENSION)
+        ) {
+            MobileCore.lifecycleStart(null)
+            synchronized(lock) { adobeReady = true }
+            startAppsFlyerIfReady()
+        }
+    }
+
+    // The Activity calls this function when the consent decision is ready.
+    fun onConsentReady() {
+        synchronized(lock) { consentReady = true }
+        startAppsFlyerIfReady()
+    }
+
+    private fun startAppsFlyerIfReady() {
+        val start = synchronized(lock) {
+            val ready = adobeReady && consentReady && !startRequested
+            if (ready) startRequested = true
+            ready
+        }
+        if (!start) return
+        val appsFlyer = AppsFlyerLib.getInstance()
+        appsFlyer.registerSessionReadyListener { appsFlyer.start() }
     }
 }
 ```
 
- 
-### Manually collect consent data 
-If your app does not use a CMP compatible with TCF v2.2, use the SDK API detailed below to provide the consent data directly to the SDK. 
-<ol> 
-  <li> Initialize <code>AppsflyerAdobeExtension</code> using manual mode and also <code>MobileCore</code>. This will allow us to delay the Conversion call in order to provide the SDK with the user consent. 
-  <li> In the <code>Activity</code> class, determine whether the GDPR applies or not to the user.<br> 
-  - If GDPR applies to the user, perform the following:  
-      <ol> 
-        <li> Given that GDPR is applicable to the user, determine whether the consent data is already stored for this session. 
-            <ol> 
-              <li> If there is no consent data stored, show the consent dialog to capture the user consent decision. 
-              <li> If there is consent data stored continue to the next step. 
-            </ol> 
-        <li> To transfer the consent data to the SDK create an object called <code>AppsFlyerConsent</code> using the <code>forGDPRUser()</code> method with the following parameters:<br> 
-          - <code>hasConsentForDataUsage</code> - Indicates whether the user has consented to use their data for advertising purposes.<br>
-          - <code>hasConsentForAdsPersonalization</code> - Indicates whether the user has consented to use their data for personalized advertising purposes.
-        <li> Call <code>AppsFlyerLib.getInstance().setConsentData()</code> with the <code>AppsFlyerConsent</code> object.    
-        <li> Call <code>AppsFlyerLib.getInstance().start(this)</code>. 
-      </ol><br> 
-    - If GDPR doesn’t apply to the user perform the following: 
-      <ol> 
-        <li> Create an <code>AppsFlyerConsent</code> object using the <code>forNonGDPRUser()</code> method. This method doesn’t accept any parameters.
-        <li> Call <code>AppsFlyerLib.getInstance().setConsentData()</code> with the <code>AppsFlyerConsent</code> object.  
-        <li> Call <code>AppsFlyerLib.getInstance().start(this)</code>. 
-      </ol> 
-</ol> 
+### Activity class
+
+```kotlin
+// Call this after the CMP has the consent decision (step 7).
+(application as MainApplication).onConsentReady()
+```
+
+## Collect consent data manually
+
+If your app does not use a CMP that is compatible with TCF v2.2, use the SDK API below to give the consent data to the SDK.
+
+1. In the `Application` class, call `AppsFlyerLib.getInstance().init(...)`, then set up Adobe and register the Adobe extensions. Do not call `start()` yet. Use the `Application` class from the CMP sample above without `enableTCFDataCollection(true)`.
+2. In the `Activity` class, find out if GDPR applies to the user.
+
+If GDPR applies to the user:
+
+1. Find out if the consent data for this session is already stored.
+2. If no consent data is stored, show the consent dialog and get the user consent decision.
+3. Create an `AppsFlyerConsent` object with the constructor. Set `isUserSubjectToGDPR = true` and the consent values:
+   - `hasConsentForDataUsage`: the user consents to the use of their data for advertising.
+   - `hasConsentForAdsPersonalization`: the user consents to the use of their data for personalized advertising.
+   - `hasConsentForAdStorage` (optional): the user consents to the storage of their advertising data.
+
+   ```kotlin
+   val consent = AppsFlyerConsent(
+       isUserSubjectToGDPR = true,
+       hasConsentForDataUsage = hasConsentForDataUsage,
+       hasConsentForAdsPersonalization = hasConsentForAdsPersonalization,
+       hasConsentForAdStorage = hasConsentForAdStorage
+   )
+   ```
+4. Call `AppsFlyerLib.getInstance().setConsentData(consent)`.
+5. Call `(application as MainApplication).onConsentReady()`. The `Application` class starts the SDK when Adobe is also ready.
+
+If GDPR does not apply to the user:
+
+1. Create an `AppsFlyerConsent` object with `AppsFlyerConsent(isUserSubjectToGDPR = false)`.
+2. Call `AppsFlyerLib.getInstance().setConsentData(consent)`.
+3. Call `(application as MainApplication).onConsentReady()`. The `Application` class starts the SDK when Adobe is also ready.
+
+In SDK 7, `AppsFlyerConsent` is in the package `com.appsflyer.share`. Do not use `AppsFlyerConsent.forGDPRUser` and `AppsFlyerConsent.forNonGDPRUser`. They are deprecated since SDK 6.16.1.

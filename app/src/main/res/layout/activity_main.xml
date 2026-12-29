@@ -1,49 +1,133 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <Button
-        android:id="@+id/track_action"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Track Action"
-        app:layout_constraintBottom_toTopOf="@+id/track_state"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <Button
-        android:id="@+id/track_state"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Track State"
-        app:layout_constraintBottom_toTopOf="@+id/send_edge_event"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/track_action" />
+        <Button
+            android:id="@+id/track_action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Track Action" />
 
-    <Button
-        android:id="@+id/send_edge_event"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Send Edge Event"
-        app:layout_constraintBottom_toTopOf="@+id/unregister_button"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/track_state" />
+        <Button
+            android:id="@+id/track_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Track State" />
 
-    <Button
-        android:id="@+id/unregister_button"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Unregister Listener"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/send_edge_event" />
+        <Button
+            android:id="@+id/send_edge_event"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Send Edge Event" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Extension test panel"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/config_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Launch configuration: no override in this launch" />
+
+        <Button
+            android:id="@+id/reset_config"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Reset configuration override" />
+
+        <EditText
+            android:id="@+id/custom_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Event name"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:text="custom_event" />
+
+        <EditText
+            android:id="@+id/custom_revenue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Revenue (empty: none)"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:text="9.99" />
+
+        <EditText
+            android:id="@+id/custom_currency"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Currency (empty: none)"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:text="USD" />
+
+        <CheckBox
+            android:id="@+id/revenue_as_number"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Edge: send revenue as a number" />
+
+        <Button
+            android:id="@+id/custom_action"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Track custom action" />
+
+        <Button
+            android:id="@+id/custom_state"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Track custom state" />
+
+        <Button
+            android:id="@+id/custom_edge"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Send custom Edge event" />
+
+        <Button
+            android:id="@+id/burst_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Track 101 actions" />
+
+        <Button
+            android:id="@+id/stop_appsflyer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Stop AppsFlyer SDK" />
+
+        <Button
+            android:id="@+id/start_appsflyer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Start AppsFlyer SDK" />
+
+        <Button
+            android:id="@+id/consent_yes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Edge consent: collect = yes" />
+
+        <Button
+            android:id="@+id/consent_no"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Edge consent: collect = no" />
+
+    </LinearLayout>
+</ScrollView>
